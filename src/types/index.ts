@@ -1,0 +1,1 @@
+export { Algebra, Coalgebra } from './algebras';
