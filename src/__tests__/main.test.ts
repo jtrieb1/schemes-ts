@@ -1,6 +1,6 @@
 import * as RA from "fp-ts/ReadonlyArray"
 
-import { fix, listFunctor, ListF, naive_ana1, naive_cata1, unwind } from "../index";
+import { fix, listFunctor, ListF, naive_ana1, naive_cata1, unwind, naive_hylo1 } from "../index";
 
 describe("fix", () => {
   it("should create a fixed point of a functor", () => {
@@ -85,5 +85,18 @@ describe("cata", () => {
     });
 
     expect(result).toEqual(6);
+  });
+});
+
+describe("hylo", () => {
+  it("should generate a structure and then collapse it back down to a single value", () => {
+    // Our coalgebra generates a list of numbers counting down to zero from the seed number
+    const coalg = (n: number) => n == 0 ? { _tag: "Nil" as const } : { _tag: "Cons" as const, entry: `${n}`, next: n - 1 };
+    // Our algebra takes a list of numbers and sums them up
+    const alg = (fa: ListF<number>) => fa._tag === "Nil" ? 0 : parseInt(fa.entry) + fa.next;
+
+    const result = naive_hylo1(listFunctor)(alg, coalg)(5);
+
+    expect(result).toEqual(15);
   });
 });
