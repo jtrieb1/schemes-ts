@@ -1,6 +1,6 @@
 import * as RA from "fp-ts/ReadonlyArray"
 
-import { fix, naive_ana1, naive_cata1, unwind } from "../index";
+import { fix, listFunctor, ListF, naive_ana1, naive_cata1, unwind } from "../index";
 
 describe("fix", () => {
   it("should create a fixed point of a functor", () => {
@@ -32,6 +32,22 @@ describe("ana", () => {
 
     expect(unwound).toEqual(4);
   });
+
+  it("should generate a list with entries", () => {
+    const coalg = (n: number): ListF<number> =>
+      n > 0
+        ? { _tag: "Cons", entry: `item-${n}`, next: n - 1 }
+        : { _tag: "Nil" };
+
+    const result = naive_ana1(listFunctor)(coalg)(3);
+
+    const collect = (fa: ListF<ReadonlyArray<string>>) =>
+      fa._tag === "Nil" ? [] : [fa.entry, ...fa.next];
+
+    const entries = unwind(listFunctor)(collect)(result);
+
+    expect(entries).toEqual(["item-3", "item-2", "item-1"]);
+  });
 });
 
 describe("cata", () => {
@@ -42,5 +58,32 @@ describe("cata", () => {
     const result = naive_cata1(RA.Functor)(alg)({ unfix: [{ unfix: [{ unfix: [] }] }] });
 
     expect(result).toEqual(3);
+  });
+
+  it("should sum the entries of a list", () => {
+    const alg = (fa: ListF<number>) =>
+      fa._tag === "Nil" ? 0 : parseInt(fa.entry.split("-")[1]) + fa.next;
+
+    const result = naive_cata1(listFunctor)(alg)({
+      unfix: {
+        _tag: "Cons",
+        entry: "item-3",
+        next: {
+          unfix: {
+            _tag: "Cons",
+            entry: "item-2",
+            next: {
+              unfix: {
+                _tag: "Cons",
+                entry: "item-1",
+                next: { unfix: { _tag: "Nil" } }
+              }
+            }
+          }
+        }
+      }
+    });
+
+    expect(result).toEqual(6);
   });
 });
